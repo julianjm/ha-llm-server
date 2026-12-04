@@ -9,7 +9,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 
-from custom_components.llm_server.const import DOMAIN
+from custom_components.llm_server.const import CONF_API_KEY, DOMAIN
 
 from .conftest import URL, load
 
@@ -21,6 +21,42 @@ async def test_config_flow(hass, basalt):
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["data"] == {CONF_URL: URL}
     assert result["result"].unique_id == "llm.test:3030"
+
+
+async def test_config_flow_with_api_key(hass, aioclient_mock, basalt):
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_URL: URL, CONF_API_KEY: "key123"})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"] == {CONF_URL: URL, CONF_API_KEY: "key123"}
+    calls = [c for c in aioclient_mock.mock_calls if str(c[1]).endswith("/metrics")]
+    assert calls and (calls[0][3] or {}).get("Authorization") == "Bearer key123"
+
+
+async def test_config_flow_without_key_sends_no_header(hass, aioclient_mock, basalt):
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_URL: URL})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    calls = [c for c in aioclient_mock.mock_calls if str(c[1]).endswith("/metrics")]
+    assert calls and (calls[0][3] or {}).get("Authorization") is None
+
+
+async def test_coordinator_sends_api_key(hass, aioclient_mock, basalt):
+    entry = MockConfigEntry(domain=DOMAIN, unique_id="llm.test:3030", data={CONF_URL: URL, CONF_API_KEY: "key123"},
+                            title="LLM server llm.test:3030")
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    calls = [c for c in aioclient_mock.mock_calls if str(c[1]).endswith(("/metrics", "/slots"))]
+    assert calls and all((c[3] or {}).get("Authorization") == "Bearer key123" for c in calls)
+
+
+def test_headers_for():
+    from custom_components.llm_server.coordinator import headers_for
+
+    assert headers_for("k123") == {"Authorization": "Bearer k123"}
+    assert headers_for("  k123  ") == {"Authorization": "Bearer k123"}
+    assert headers_for("") is None
+    assert headers_for(None) is None
 
 
 async def test_config_flow_unknown_backend(hass, aioclient_mock):
