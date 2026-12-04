@@ -6,7 +6,7 @@
         "description": "Servidor Basalt, SGLang o vLLM a monitorizar. El motor se detecta a partir de su /metrics.",
         "data": {
           "url": "URL",
-          "api_key": "***"
+          "api_key": "Clave API (opcional)"
         },
         "data_description": {
           "url": "URL base del servidor, p. ej. http://192.168.1.10:3030",
