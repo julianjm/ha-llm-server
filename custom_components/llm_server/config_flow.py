@@ -11,8 +11,8 @@ from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFl
 from homeassistant.const import CONF_URL
 from homeassistant.core import callback
 
-from .const import BACKEND_NAMES, CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL, DOMAIN, MAX_SCAN_INTERVAL, MIN_SCAN_INTERVAL
-from .coordinator import LlmServerConfigEntry, normalize_url, probe, server_id
+from .const import BACKEND_NAMES, CONF_API_KEY, CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL, DOMAIN, MAX_SCAN_INTERVAL, MIN_SCAN_INTERVAL
+from .coordinator import LlmServerConfigEntry, headers_for, normalize_url, probe, server_id
 
 
 class LlmServerConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -22,8 +22,9 @@ class LlmServerConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             base = normalize_url(user_input[CONF_URL])
+            key = (user_input.get(CONF_API_KEY) or "").strip()
             try:
-                backend = await probe(self.hass, base)
+                backend = await probe(self.hass, base, headers_for(key))
             except (aiohttp.ClientError, asyncio.TimeoutError, ValueError):
                 errors["base"] = "cannot_connect"
             else:
@@ -32,9 +33,12 @@ class LlmServerConfigFlow(ConfigFlow, domain=DOMAIN):
                 else:
                     await self.async_set_unique_id(server_id(base))
                     self._abort_if_unique_id_configured(updates={CONF_URL: base})
-                    return self.async_create_entry(title=f"LLM server {server_id(base)}", data={CONF_URL: base},
+                    data = {CONF_URL: base, **({CONF_API_KEY: key} if key else {})}
+                    return self.async_create_entry(title=f"LLM server {server_id(base)}", data=data,
                                                    description_placeholders={"backend": BACKEND_NAMES[backend]})
-        return self.async_show_form(step_id="user", data_schema=vol.Schema({vol.Required(CONF_URL): str}), errors=errors)
+        schema = vol.Schema({vol.Required(CONF_URL): str,
+                             vol.Optional(CONF_API_KEY): str})
+        return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
 
     @staticmethod
     @callback

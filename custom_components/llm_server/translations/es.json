@@ -5,10 +5,12 @@
         "title": "Servidor LLM",
         "description": "Servidor Basalt, SGLang o vLLM a monitorizar. El motor se detecta a partir de su /metrics.",
         "data": {
-          "url": "URL"
+          "url": "URL",
+          "api_key": "***"
         },
         "data_description": {
-          "url": "URL base del servidor, p. ej. http://192.168.1.10:3030"
+          "url": "URL base del servidor, p. ej. http://192.168.1.10:3030",
+          "api_key": "Opcional, para servidores protegidos por clave (vLLM --api-key, radiance). Se envía como cabecera Bearer a /metrics."
         }
       }
     },
