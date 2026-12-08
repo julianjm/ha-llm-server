@@ -40,9 +40,9 @@ are not bridged: that energy is left out rather than guessed. A shorter scan int
 **Manual**: copy `custom_components/llm_server` into your Home Assistant `config/custom_components/` and restart.
 
 Then *Settings → Devices & services → Add integration → LLM Server* and enter the server's base URL
-(e.g. `http://192.168.1.10:3030`). If the server sits behind an API key (vLLM `--api-key`, radiance),
+(e.g. `http://192.168.1.10:3030`). If the server sits behind an API key (e.g. vLLM `--api-key`),
 enter it in the **API key** field — it is sent as a `Bearer` header to `/metrics` (and `/slots`) and
-nothing else changes. The scan interval (default 10 s) is in the integration's options.
+nothing else changes. To change or remove the key later, use *Reconfigure* in the entry's menu. The scan interval (default 10 s) is in the integration's options.
 
 Moving from a manual install to HACS: delete the copied folder and install from HACS without removing the
 integration entry; entities and their history are kept.
